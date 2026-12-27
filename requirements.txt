@@ -1,0 +1,9 @@
+torch
+transformers
+datasets
+easyocr
+opencv-python-headless
+scikit-learn
+streamlit
+pandas
+pillow

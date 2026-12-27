@@ -1,0 +1,45 @@
+import base64, io
+import json
+import pandas as pd
+import streamlit as st
+from PIL import Image, ImageOps
+from extract import ReceiptReader
+
+st.set_page_config(page_title="Smart Receipt Reader", page_icon="🧾", layout="wide")
+st.title("🧾 Smart Receipt Reader")
+
+@st.cache_resource(show_spinner=False)
+def get_reader():
+    return ReceiptReader()
+
+file = st.file_uploader("Upload a receipt photo", type=["jpg", "jpeg", "png"])
+if file:
+    image = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
+    left, right = st.columns(2)
+    preview = image.copy()
+    preview.thumbnail((700, 1000))
+    buf = io.BytesIO()
+    preview.save(buf, format="JPEG")
+    data = base64.b64encode(buf.getvalue()).decode()
+    left.markdown(f'<img src="data:image/jpeg;base64,{data}" width="350">', unsafe_allow_html=True)
+    with right:
+        with st.spinner("Reading the receipt..."):
+            result = get_reader()(image)
+        if result["warning"]:
+            st.warning(result["warning"])
+        else:
+            st.success("Item total matches the receipt")
+        table = pd.DataFrame(result["items"], columns=["name", "qty", "price"])
+        st.dataframe(table, hide_index=True)
+        summary = result["summary"]
+        rows = [("Date", result["date"]),
+                ("Subtotal", summary.get("subtotal_price")),
+                ("Discount", summary.get("discount")),
+                ("Tax", summary.get("tax_price")),
+                ("Total", summary.get("total_price")),
+                ("UPI Ref No", summary.get("upi_ref_no"))]
+        for label, value in rows:
+            if value:
+                st.markdown(f"**{label}:** {value}")
+        st.download_button("JSON download", json.dumps(result, indent=2), "receipt.json")
+        st.download_button("CSV download", table.to_csv(index=False), "items.csv")
