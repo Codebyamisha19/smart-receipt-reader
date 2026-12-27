@@ -1,28 +1,56 @@
 # Smart Receipt Reader (NLP + Computer Vision)
 
-Receipt photo se items, qty, price, tax aur total nikaalta hai.
+Smart Receipt Reader is a project that extracts important information from receipt images, including item names, quantities, amounts, subtotal, discounts, and the final total.
 
-**Pipeline:** OpenCV (contrast) -> EasyOCR -> LayoutLMv3 (token classification) -> total validation -> Streamlit
+![App output](screenshot.png)
 
-## Run
-1. Google Colab (GPU) par folder upload karo
-2. `pip install -r requirements.txt`
-3. `python train.py --model distilbert`  (text-only baseline)
-4. `python train.py --model layoutlmv3`  (main model)
-5. `models/layoutlmv3` download karke local folder mein rakho
-6. `streamlit run app.py`
+## Project Pipeline
 
-## Results (training ke baad apne numbers bharo)
-| Model | Test word-level F1 |
-|---|---|
-| DistilBERT (text only) | |
-| LayoutLMv3 (text + layout + image) | |
+OpenCV (Image Contrast Enhancement) → EasyOCR → LayoutLMv3 (Token Classification) → Rule-Based Post-Processing and Total Validation → Streamlit
+
+## How to Run
+
+1. Upload the project folder to Google Colab and enable GPU support.
+2. Install the required libraries:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. Train the text-only baseline model:
+
+   ```bash
+   python train.py --model distilbert
+   ```
+
+4. Train the LayoutLMv3 model:
+
+   ```bash
+   python train.py --model layoutlmv3
+   ```
+
+5. Download the trained `models/layoutlmv3` folder and place it inside your local project directory.
+6. Start the Streamlit application:
+
+   ```bash
+   streamlit run app.py
+   ```
+
+## Model Performance Results
+
+| Model | Test Word-Level F1 (Ground-Truth OCR) |
+|---|---:|
+| DistilBERT (Text Only) | 0.973 |
+| LayoutLMv3 (Text + Layout + Image) | 0.968 |
+
+Both models achieved similar performance on the 100 CORD-v2 test receipts.
 
 ## Limitations
-- Dataset CORD-v2 Indonesian receipts ka hai, Indian bills par accuracy kam ho sakti hai
-- Vendor name extract nahi hota (dataset mein label nahi hai); date regex se aati hai
-- LayoutLMv3 weights ka license non-commercial hai
 
-## Resume bullets (numbers bharne ke baad hi use karo)
-- Built a receipt information extraction system using OpenCV, EasyOCR and fine-tuned LayoutLMv3 on CORD-v2, achieving __ word-level F1
-- Benchmarked against a text-only DistilBERT baseline (__ F1) and deployed a Streamlit app with total validation and JSON/CSV export
+- The CORD-v2 dataset contains Indonesian receipts, so the model may have lower accuracy when processing Indian receipts.
+- The reported F1 scores do not include OCR errors. End-to-end accuracy has not yet been measured.
+- OCR may misread certain units, such as reading `5kg` as `Skg`.
+- Rules for extracting quantity, subtotal, discount, and UPI reference were tested on only one Indian receipt.
+- Shop names are not currently extracted.
+- The LayoutLMv3 model weights are licensed for non-commercial use only.
+
